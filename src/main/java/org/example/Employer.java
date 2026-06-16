@@ -1,39 +1,65 @@
 package org.example;
-
 import java.util.HashMap;
 import java.util.Map;
 
 public class Employer {
     private String name;
-    private Map<String, Shift> weeklyShifts;
+    private Map<String, Shift> weeklyShifts = new HashMap<>();
 
     public Employer(String name) {
         this.name = name;
-        this.weeklyShifts = new HashMap<>();
     }
 
     public void createWeeklyShift(String id, String day, String type) {
-        Shift newShift = new Shift(id, day, type);
-        weeklyShifts.put(id, newShift);
-        System.out.println("Employer " + name + " created a new shift: " + day + " (" + type + ")");
+        weeklyShifts.put(id, new Shift(id, day, type));
     }
 
     public void assignWorkerToShift(Worker worker, String shiftId) {
-        if (!weeklyShifts.containsKey(shiftId)) {
-            System.out.println("Error: Shift ID " + shiftId + " does not exist.");
-            return;
-        }
-
-        if (worker.getPreferences().contains(shiftId)) {
-            Shift shift = weeklyShifts.get(shiftId);
+        Shift shift = weeklyShifts.get(shiftId);
+        if (shift != null && shift.getAssignedWorkerName() == null) {
             shift.setAssignedWorkerName(worker.getName());
-            System.out.println("SUCCESS: Worker " + worker.getName() + " assigned to preferred shift " + shiftId);
-        } else {
-            System.out.println("WARNING / REJECTED: Cannot assign " + worker.getName() + " to shift " + shiftId + " because it is NOT in their preferences!");
         }
     }
 
-    public Map<String, Shift> getWeeklyShifts() {
-        return this.weeklyShifts;
+    // --- לוגיקה חדשה להחלפת משמרות ---
+    public void requestShiftSwap(String shiftId, String targetWorkerName) {
+        Shift shift = weeklyShifts.get(shiftId);
+        if (shift != null && shift.getAssignedWorkerName() != null) {
+            shift.setSwapPending(true);
+            shift.setSwapRequestedWithName(targetWorkerName);
+        }
+    }
+
+    public void approveShiftSwap(String shiftId) {
+        Shift shift = weeklyShifts.get(shiftId);
+        if (shift != null && shift.isSwapPending()) {
+            shift.setAssignedWorkerName(shift.getSwapRequestedWithName());
+            shift.setSwapPending(false);
+            shift.setSwapRequestedWithName(null);
+        }
+    }
+
+    // --- לוגיקה חדשה למציאת מחליף / שיבוץ עצמי ---
+    public boolean hasAvailableWorkersFor(String shiftId) {
+        // סימולציה: נניח שאין עובדים פנויים בשלב זה
+        return false;
+    }
+
+    public void assignMyselfToShift(String shiftId) {
+        Shift shift = weeklyShifts.get(shiftId);
+        if (shift != null) {
+            shift.setAssignedWorkerName(this.name + " (Manager Backup)");
+        }
+    }
+
+    public Map<String, Shift> getWeeklyShifts() { return weeklyShifts; }
+    public String getName() { return name; }
+    public void assignWorkerByPreference(Worker worker, String shiftId) {
+        Shift shift = weeklyShifts.get(shiftId);
+        if (shift != null && shift.getAssignedWorkerName() == null) {
+            if (worker.prefersShift(shiftId)) {
+                shift.setAssignedWorkerName(worker.getName());
+            }
+        }
     }
 }

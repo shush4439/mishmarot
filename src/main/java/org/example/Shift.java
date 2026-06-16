@@ -5,25 +5,22 @@ public class Shift {
     private String day;
     private String type;
     private String assignedWorkerName;
+    private String swapRequestedWithName; // למי רוצים להחליף
+    private boolean isSwapPending = false;
 
     public Shift(String id, String day, String type) {
         this.id = id;
         this.day = day;
         this.type = type;
-        this.assignedWorkerName = "Not Assigned Yet";
     }
 
-    public String getId() { return id; }
-    public String getDay() { return day; }
-    public String getType() { return type; }
+    // Getters & Setters
     public String getAssignedWorkerName() { return assignedWorkerName; }
+    public void setAssignedWorkerName(String name) { this.assignedWorkerName = name; }
 
-    public void setAssignedWorkerName(String assignedWorkerName) {
-        this.assignedWorkerName = assignedWorkerName;
-    }
+    public boolean isSwapPending() { return isSwapPending; }
+    public void setSwapPending(boolean swapPending) { isSwapPending = swapPending; }
 
-    @Override
-    public String toString() {
-        return "Shift [" + id + "] | Day: " + day + " | Type: " + type + " | Assigned Worker: " + assignedWorkerName;
-    }
+    public String getSwapRequestedWithName() { return swapRequestedWithName; }
+    public void setSwapRequestedWithName(String name) { this.swapRequestedWithName = name; }
 }
