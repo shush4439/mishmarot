@@ -15,6 +15,6 @@ public class TimeScheduler {
             System.out.println(shift.toString());
         }
 
-        mailService.sendEmailNotification("all_workers@business.com", "The weekly shift schedule has been published! Please log in to check your assignments.");
+        mailService.sendEmailNotification("all_Employees@business.com", "The weekly shift schedule has been published! Please log in to check your assignments.");
     }
 }

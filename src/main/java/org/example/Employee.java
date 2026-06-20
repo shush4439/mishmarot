@@ -1,13 +1,14 @@
 package org.example;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class Worker {
-    private String id;
-    private String name;
-    private List<String> preferences = new ArrayList<>();
+public class Employee {
+    private final String id;
+    private final String name;
+    private final List<String> preferences = new ArrayList<>();
 
-    public Worker(String id, String name) {
+    public Employee(String id, String name) {
         this.id = id;
         this.name = name;
     }
