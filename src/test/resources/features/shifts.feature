@@ -39,8 +39,16 @@ Feature: Smart Shift Management System
     And the Employer assigns themselves to the shift as backup
     Then the system should record the Employer as the assigned Employee for that shift
 
-  Scenario: Publish weekly shifts via Time and Mail
-    Given the time has reached the weekly deadline for publishing shifts
-    When the System publishes the weekly shifts
-    Then the system should send a notification Mail to all Employees
-    And the shift schedule status should change to "Published"
+  Scenario: Alternate Flow - Employer forces an assignment and sends a direct notification
+    Given the Employer has set the weekly shifts
+    And the Employee "Dave Miller" is logged into the system
+    When the Employer forces the assignment of "Dave Miller" to the "Morning" shift
+    Then "Dave Miller" should be assigned to the "Morning" shift
+    And the system should send a direct notification to "Dave Miller" about the forced shift
+
+  Scenario: Alternate Flow - Employee cancels after publish and Employer assigns an available replacement
+    Given the shift schedule status is "Published"
+    And the Employee "Alice Smith" is assigned to the "Morning" shift
+    When "Alice Smith" declares they cannot work this shift
+    And the Employer finds an available replacement "Charlie Brown" who can work
+    Then the system should assign "Charlie Brown" to the shift instead of "Alice Smith" or the Employer

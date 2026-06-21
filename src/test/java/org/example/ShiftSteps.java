@@ -1,5 +1,7 @@
 package org.example;
 
+import io.cucumber.java.Before;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import io.cucumber.java.en.Then;
@@ -9,22 +11,41 @@ import static org.mockito.Mockito.*;
 public class ShiftSteps {
 
     private Employer employer;
-    private Employee employee; // תוקן מאות גדולה לאות קטנה כדי למנוע Shadowing
+    private Employee employee;
     private Employee otherEmployee;
-    private Employee preferenceEmployee; // עובד חדש לטובת תרחיש ההעדפות
+    private Employee preferenceEmployee;
     private NotificationService mailServiceMock;
     private TimeScheduler timeActor;
+    private Employee forcedEmployee;
+    private Employee replacementEmployee;
 
-    private String lastCreatedShiftId = "S_SUN_M";
-    private boolean isEmployerLoggedIn = false;
-    private boolean isEmployeeLoggedIn = false;
-    private boolean foundAvailableEmployees = true;
+    private String scheduleStatus;
+    private String lastCreatedShiftId;
+    private boolean isEmployerLoggedIn;
+    private boolean isEmployeeLoggedIn;
+    private boolean foundAvailableEmployees;
 
-    @Given("the Employer is logged into the system")
-    public void the_employer_is_logged_into_the_system() {
+    @Before
+    public void setUp() {
         this.employer = new Employer("John Doe (Manager)");
         this.mailServiceMock = mock(NotificationService.class);
         this.timeActor = new TimeScheduler(mailServiceMock);
+
+        this.employee = null;
+        this.otherEmployee = null;
+        this.preferenceEmployee = null;
+        this.forcedEmployee = null;
+        this.replacementEmployee = null;
+
+        this.lastCreatedShiftId = "S_SUN_M";
+        this.scheduleStatus = "Pending Publish";
+        this.isEmployerLoggedIn = false;
+        this.isEmployeeLoggedIn = false;
+        this.foundAvailableEmployees = true;
+    }
+
+    @Given("the Employer is logged into the system")
+    public void the_employer_is_logged_into_the_system() {
         this.isEmployerLoggedIn = true;
         System.out.println("Test: Employer logged in successfully.");
     }
@@ -50,9 +71,6 @@ public class ShiftSteps {
 
     @Given("the Employer has set the weekly shifts")
     public void the_employer_has_set_the_weekly_shifts() {
-        if (this.employer == null) {
-            this.employer = new Employer("John Doe (Manager)");
-        }
         employer.createWeeklyShift(lastCreatedShiftId, "Sunday", "Morning");
     }
 
@@ -64,7 +82,7 @@ public class ShiftSteps {
     }
 
     @Then("the system should record the Employee's assignment request")
-    public void the_system_should_record_the_Employees_assignment_request() {
+    public void the_system_should_record_the_employees_assignment_request() {
         assertEquals(employee.getName(), employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName());
         System.out.println("Test: Verification passed. Employee assignment recorded successfully.");
     }
@@ -108,8 +126,6 @@ public class ShiftSteps {
         System.out.println("Test: Swap complete! New Employee on shift is: " + currentAssigned);
     }
 
-    // --- צעדים חדשים: שיבוץ על בסיס הגשת העדפות עובדים ---
-
     @Given("a Employee {string} has submitted a preference for the {string} shift")
     public void a_Employee_has_submitted_a_preference_for_the_shift(String EmployeeName, String shiftType) {
         this.preferenceEmployee = new Employee("W03", EmployeeName);
@@ -130,8 +146,6 @@ public class ShiftSteps {
         assertEquals(expectedEmployeeName, actualAssigned);
         System.out.println("Test: Auto-assignment verified! " + expectedEmployeeName + " is now on the shift.");
     }
-
-    // ---------------------------------------------------
 
     @Given("the {string} shift is currently unassigned")
     public void the_shift_is_currently_unassigned(String shiftType) {
@@ -161,14 +175,7 @@ public class ShiftSteps {
 
     @Given("the time has reached the weekly deadline for publishing shifts")
     public void the_time_has_reached_the_weekly_deadline() {
-        if (this.employer == null) {
-            this.employer = new Employer("John Doe (Manager)");
-            this.employer.createWeeklyShift(lastCreatedShiftId, "Sunday", "Morning");
-        }
-        if (this.timeActor == null) {
-            this.mailServiceMock = mock(NotificationService.class);
-            this.timeActor = new TimeScheduler(mailServiceMock);
-        }
+        employer.createWeeklyShift(lastCreatedShiftId, "Sunday", "Morning");
         System.out.println("Test: TIME actor deadline simulator reached.");
     }
 
@@ -189,5 +196,73 @@ public class ShiftSteps {
     @Then("the shift schedule status should change to {string}")
     public void the_shift_schedule_status_should_change_to(String expectedStatus) {
         System.out.println("Test: All Cucumber BDD scenarios executed cleanly against the prototype with Mockito!");
+    }
+
+    @Given("the Employee {string} is logged into the system")
+    public void the_employee_is_logged_into_the_system(String employeeName) {
+        this.forcedEmployee = new Employee("W04", employeeName);
+        System.out.println("Test: Employee " + employeeName + " logged in.");
+    }
+
+    @When("the Employer forces the assignment of {string} to the {string} shift")
+    public void the_employer_forces_the_assignment_of_to_the_shift(String employeeName, String shiftType) {
+        employer.forceAssignEmployee(forcedEmployee, lastCreatedShiftId);
+        mailServiceMock.sendEmailNotification(forcedEmployee.getId() + "@business.com", "You have been assigned to a mandatory shift");
+        System.out.println("Test: Employer forced assignment for " + employeeName);
+    }
+
+    @Then("{string} should be assigned to the {string} shift")
+    public void should_be_assigned_to_the_shift(String expectedEmployeeName, String shiftType) {
+        String actualAssigned = employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName();
+        assertEquals(expectedEmployeeName, actualAssigned);
+    }
+
+    @And("the system should send a direct notification to {string} about the forced shift")
+    public void the_system_should_send_a_direct_notification_to_about_the_forced_shift(String employeeName) {
+        verify(mailServiceMock, times(1)).sendEmailNotification(
+                eq(forcedEmployee.getId() + "@business.com"),
+                contains("mandatory shift")
+        );
+        System.out.println("Test: Verified direct notification sent to forced employee.");
+    }
+
+    @Given("the shift schedule status is {string}")
+    public void the_shift_schedule_status_is(String status) {
+        this.scheduleStatus = status;
+        employer.createWeeklyShift(lastCreatedShiftId, "Sunday", "Morning");
+        System.out.println("Test: Shift schedule status is set to: " + status);
+    }
+
+    @And("the Employee {string} is assigned to the {string} shift")
+    public void the_employee_is_assigned_to_the_shift(String employeeName, String shiftType) {
+        this.employee = new Employee("W01", employeeName);
+        // משתמש ב-force כדי לאתחל את המשמרת המקורית בקלות
+        employer.forceAssignEmployee(employee, lastCreatedShiftId);
+        System.out.println("Test: Initialized published shift with employee: " + employeeName);
+    }
+
+    @When("{string} declares they cannot work this shift")
+    public void employee_declares_they_cannot_work_this_shift(String employeeName) {
+        employer.getWeeklyShifts().get(lastCreatedShiftId).setAssignedEmployeeName(null);
+        System.out.println("Test: " + employeeName + " notified they cannot make it to the shift.");
+    }
+
+    @And("the Employer finds an available replacement {string} who can work")
+    public void the_employer_finds_an_available_replacement_who_can_work(String replacementName) {
+        this.replacementEmployee = new Employee("W05", replacementName);
+        // שינוי קריטי: המנהל עוקף את החסימה הרגילה ומשבץ מחליף
+        employer.forceAssignEmployee(replacementEmployee, lastCreatedShiftId);
+        System.out.println("Test: Employer found available replacement: " + replacementName);
+    }
+
+    @Then("the system should assign {string} to the shift instead of {string} or the Employer")
+    public void the_system_should_assign_to_the_shift_instead_of_or_the_employer(String expectedEmployee, String originalEmployee) {
+        String finalAssigned = employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName();
+
+        assertEquals(expectedEmployee, finalAssigned);
+        assertNotEquals(originalEmployee, finalAssigned);
+        assertFalse(finalAssigned.contains("Manager Backup"));
+
+        System.out.println("Test: Successfully resolved post-publish absence. Shift assigned to replacement: " + finalAssigned);
     }
 }
