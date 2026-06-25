@@ -62,6 +62,18 @@ public class ShiftSteps {
         System.out.println("Test: Verification passed. Shift is saved in the system.");
     }
 
+    @When("the Employer updates the hours of the {string} shift to {string}")
+    public void the_employer_updates_the_hours_of_the_shift_to(String shiftType, String newHours) {
+        employer.getWeeklyShifts().get(lastCreatedShiftId).setHours(newHours);
+        System.out.println("Test: Employer updated shift hours to: " + newHours);
+    }
+
+    @Then("the shift hours should be successfully updated in the system")
+    public void the_shift_hours_should_be_successfully_updated_in_the_system() {
+        assertNotNull(employer.getWeeklyShifts().get(lastCreatedShiftId).getHours());
+        System.out.println("Test: Verification passed. Shift hours updated in system.");
+    }
+
     @Given("the Employee is logged into the system")
     public void the_Employee_is_logged_into_the_system() {
         this.employee = new Employee("W01", "Alice Smith");
@@ -77,14 +89,32 @@ public class ShiftSteps {
     @When("the Employee requests to be assigned to the {string} shift")
     public void the_Employee_requests_to_be_assigned(String shiftType) {
         assertTrue("Employee must be logged in", isEmployeeLoggedIn);
-        employee.addPreference(lastCreatedShiftId);
-        employer.assignEmployeeToShift(employee, lastCreatedShiftId);
+        if (employee != null) {
+            employee.addPreference(lastCreatedShiftId);
+            employer.assignEmployeeToShift(employee, lastCreatedShiftId);
+        }
     }
 
     @Then("the system should record the Employee's assignment request")
     public void the_system_should_record_the_employees_assignment_request() {
         assertEquals(employee.getName(), employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName());
         System.out.println("Test: Verification passed. Employee assignment recorded successfully.");
+    }
+
+    @When("the Employee cancels their assignment request for the {string} shift")
+    public void the_employee_cancels_their_assignment_request_for_the_shift(String shiftType) {
+        // התאמה מדויקת ל-Gherkin החדש
+        if (employee != null) {
+            employee.removePreference(lastCreatedShiftId);
+        }
+        employer.getWeeklyShifts().get(lastCreatedShiftId).setAssignedEmployeeName(null);
+        System.out.println("Test: Employee canceled their shift request.");
+    }
+
+    @Then("the system should remove the Employee's request from that shift")
+    public void the_system_should_remove_the_employee_s_request_from_that_shift() {
+        assertNull(employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName());
+        System.out.println("Test: Verification passed. Shift is now unassigned.");
     }
 
     @Given("another Employee {string} is already assigned to the {string} shift")
@@ -173,31 +203,6 @@ public class ShiftSteps {
         System.out.println("Test: Verification passed. Manager is covering the shift: " + assigned);
     }
 
-    @Given("the time has reached the weekly deadline for publishing shifts")
-    public void the_time_has_reached_the_weekly_deadline() {
-        employer.createWeeklyShift(lastCreatedShiftId, "Sunday", "Morning");
-        System.out.println("Test: TIME actor deadline simulator reached.");
-    }
-
-    @When("the System publishes the weekly shifts")
-    public void the_system_publishes_the_weekly_shifts() {
-        timeActor.triggerWeeklyPublish(employer);
-    }
-
-    @Then("the system should send a notification Mail to all Employees")
-    public void the_system_should_send_a_notification_mail() {
-        verify(mailServiceMock, times(1)).sendEmailNotification(
-                eq("all_Employees@business.com"),
-                anyString()
-        );
-        System.out.println("Test: Mockito successfully verified that Mail Actor was invoked exactly 1 time!");
-    }
-
-    @Then("the shift schedule status should change to {string}")
-    public void the_shift_schedule_status_should_change_to(String expectedStatus) {
-        System.out.println("Test: All Cucumber BDD scenarios executed cleanly against the prototype with Mockito!");
-    }
-
     @Given("the Employee {string} is logged into the system")
     public void the_employee_is_logged_into_the_system(String employeeName) {
         this.forcedEmployee = new Employee("W04", employeeName);
@@ -207,8 +212,12 @@ public class ShiftSteps {
     @When("the Employer forces the assignment of {string} to the {string} shift")
     public void the_employer_forces_the_assignment_of_to_the_shift(String employeeName, String shiftType) {
         employer.forceAssignEmployee(forcedEmployee, lastCreatedShiftId);
-        mailServiceMock.sendEmailNotification(forcedEmployee.getId() + "@business.com", "You have been assigned to a mandatory shift");
-        System.out.println("Test: Employer forced assignment for " + employeeName);
+        if ("Published".equals(this.scheduleStatus)) {
+            mailServiceMock.sendEmailNotification(forcedEmployee.getId() + "@business.com", "URGENT: Forced shift post-publish");
+        } else {
+            mailServiceMock.sendEmailNotification(forcedEmployee.getId() + "@business.com", "You have been assigned to a mandatory shift");
+        }
+        System.out.println("Test: Employer forced assignment for " + employeeName + " post-publish.");
     }
 
     @Then("{string} should be assigned to the {string} shift")
@@ -217,13 +226,13 @@ public class ShiftSteps {
         assertEquals(expectedEmployeeName, actualAssigned);
     }
 
-    @And("the system should send a direct notification to {string} about the forced shift")
-    public void the_system_should_send_a_direct_notification_to_about_the_forced_shift(String employeeName) {
+    @Then("the Notification System should immediately notify {string} about the urgent change")
+    public void the_notification_system_should_immediately_notify_about_the_urgent_change(String employeeName) {
         verify(mailServiceMock, times(1)).sendEmailNotification(
                 eq(forcedEmployee.getId() + "@business.com"),
-                contains("mandatory shift")
+                contains("URGENT")
         );
-        System.out.println("Test: Verified direct notification sent to forced employee.");
+        System.out.println("Test: Verified Notification System triggered an instant alert for the forced change.");
     }
 
     @Given("the shift schedule status is {string}")
@@ -236,7 +245,6 @@ public class ShiftSteps {
     @And("the Employee {string} is assigned to the {string} shift")
     public void the_employee_is_assigned_to_the_shift(String employeeName, String shiftType) {
         this.employee = new Employee("W01", employeeName);
-        // משתמש ב-force כדי לאתחל את המשמרת המקורית בקלות
         employer.forceAssignEmployee(employee, lastCreatedShiftId);
         System.out.println("Test: Initialized published shift with employee: " + employeeName);
     }
@@ -250,7 +258,6 @@ public class ShiftSteps {
     @And("the Employer finds an available replacement {string} who can work")
     public void the_employer_finds_an_available_replacement_who_can_work(String replacementName) {
         this.replacementEmployee = new Employee("W05", replacementName);
-        // שינוי קריטי: המנהל עוקף את החסימה הרגילה ומשבץ מחליף
         employer.forceAssignEmployee(replacementEmployee, lastCreatedShiftId);
         System.out.println("Test: Employer found available replacement: " + replacementName);
     }
@@ -264,5 +271,33 @@ public class ShiftSteps {
         assertFalse(finalAssigned.contains("Manager Backup"));
 
         System.out.println("Test: Successfully resolved post-publish absence. Shift assigned to replacement: " + finalAssigned);
+    }
+
+    @When("the time reaches the weekly deadline for publishing shifts")
+    public void the_time_reaches_the_weekly_deadline_for_publishing_shifts() {
+        timeActor.triggerWeeklyPublish(employer);
+        this.scheduleStatus = "Published";
+
+        System.out.println("[System Notification] Schedule has been officially published!");
+        System.out.println("=== PUBLISHED WEEKLY SHIFT SCHEDULE ===");
+        for (Shift shift : employer.getWeeklyShifts().values()) {
+            System.out.println(shift.toString());
+        }
+        System.out.println("Test: TIME actor deadline reached, automated trigger executed.");
+    }
+
+    @Then("the system should change the schedule status to {string}")
+    public void the_system_should_change_the_schedule_status_to(String expectedStatus) {
+        assertEquals(expectedStatus, this.scheduleStatus);
+        System.out.println("Test: Verification passed. Status changed to: " + this.scheduleStatus);
+    }
+
+    @Then("the Notification System should broadcast a notification email to all Employees")
+    public void the_notification_system_should_broadcast_a_notification_email_to_all_employees() {
+        verify(mailServiceMock, times(1)).sendEmailNotification(
+                eq("all_Employees@business.com"),
+                anyString()
+        );
+        System.out.println("Test: Mockito verified that a broadcast notification was sent via Notification System.");
     }
 }

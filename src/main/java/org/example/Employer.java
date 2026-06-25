@@ -17,7 +17,6 @@ public class Employer {
 
     public void assignEmployeeToShift(Employee employee, String shiftId) {
         Shift shift = weeklyShifts.get(shiftId);
-        // חזר למצב המקורי: משבץ אך ורק אם המשמרת פנויה לחלוטין!
         if (shift != null && shift.getAssignedEmployeeName() == null) {
             shift.setAssignedEmployeeName(employee.getName());
         }
@@ -26,7 +25,6 @@ public class Employer {
     public void forceAssignEmployee(Employee employee, String shiftId) {
         Shift shift = weeklyShifts.get(shiftId);
         if (shift != null) {
-            // המנהל קובע עובדה בשטח ודורס את השיבוץ הקיים (משמש לשיבוץ כפוי ומחליפים)
             shift.setAssignedEmployeeName(employee.getName());
         }
     }

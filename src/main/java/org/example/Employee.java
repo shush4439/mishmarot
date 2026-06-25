@@ -14,7 +14,13 @@ public class Employee {
     }
 
     public void addPreference(String shiftId) {
-        this.preferences.add(shiftId);
+        if (!preferences.contains(shiftId)) {
+            this.preferences.add(shiftId);
+        }
+    }
+
+    public void removePreference(String shiftId) {
+        this.preferences.remove(shiftId);
     }
 
     public boolean prefersShift(String shiftId) {
@@ -23,4 +29,6 @@ public class Employee {
 
     public String getName() { return name; }
     public String getId() { return id; }
+
+    public List<String> getPreferences() { return preferences; }
 }
