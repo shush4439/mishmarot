@@ -11,6 +11,12 @@ Feature: Smart Shift Management System
     When the Employer updates the hours of the "Morning" shift to "07:00-15:00"
     Then the shift hours should be successfully updated in the system
 
+  Scenario: Alternate Flow - Employer cancels weekly shifts before publishing
+    Given the Employer is logged into the system
+    And the Employer has set the weekly shifts
+    When the Employer cancels the created "Morning" shift schedule before publishing
+    Then the shifts should be completely removed from the draft schedule
+
   Scenario: Assigning to shifts
     Given the Employee is logged into the system
     And the Employer has set the weekly shifts

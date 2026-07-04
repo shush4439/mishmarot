@@ -74,6 +74,19 @@ public class ShiftSteps {
         System.out.println("Test: Verification passed. Shift hours updated in system.");
     }
 
+    @When("the Employer cancels the created {string} shift schedule before publishing")
+    public void the_employer_cancels_the_created_shift_schedule_before_publishing(String shiftType) {
+        // המעסיק מוחק את המשמרת מהטיוטה של המערכת
+        employer.getWeeklyShifts().remove(lastCreatedShiftId);
+        System.out.println("Test: Employer canceled the draft shift before publishing.");
+    }
+
+    @Then("the shifts should be completely removed from the draft schedule")
+    public void the_shifts_should_be_completely_removed_from_the_draft_schedule() {
+        assertNull(employer.getWeeklyShifts().get(lastCreatedShiftId));
+        System.out.println("Test: Verification passed. Shift was successfully removed from draft schedule.");
+    }
+
     @Given("the Employee is logged into the system")
     public void the_Employee_is_logged_into_the_system() {
         this.employee = new Employee("W01", "Alice Smith");
@@ -103,7 +116,6 @@ public class ShiftSteps {
 
     @When("the Employee cancels their assignment request for the {string} shift")
     public void the_employee_cancels_their_assignment_request_for_the_shift(String shiftType) {
-        // התאמה מדויקת ל-Gherkin החדש
         if (employee != null) {
             employee.removePreference(lastCreatedShiftId);
         }
