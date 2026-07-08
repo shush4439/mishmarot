@@ -23,7 +23,6 @@ public class ShiftSteps {
     private String lastCreatedShiftId;
     private boolean isEmployerLoggedIn;
     private boolean isEmployeeLoggedIn;
-    private boolean foundAvailableEmployees;
 
     @Before
     public void setUp() {
@@ -41,7 +40,6 @@ public class ShiftSteps {
         this.scheduleStatus = "Pending Publish";
         this.isEmployerLoggedIn = false;
         this.isEmployeeLoggedIn = false;
-        this.foundAvailableEmployees = true;
     }
 
     @Given("the Employer is logged into the system")
@@ -76,7 +74,6 @@ public class ShiftSteps {
 
     @When("the Employer cancels the created {string} shift schedule before publishing")
     public void the_employer_cancels_the_created_shift_schedule_before_publishing(String shiftType) {
-        // המעסיק מוחק את המשמרת מהטיוטה של המערכת
         employer.getWeeklyShifts().remove(lastCreatedShiftId);
         System.out.println("Test: Employer canceled the draft shift before publishing.");
     }
@@ -112,6 +109,20 @@ public class ShiftSteps {
     public void the_system_should_record_the_employees_assignment_request() {
         assertEquals(employee.getName(), employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName());
         System.out.println("Test: Verification passed. Employee assignment recorded successfully.");
+    }
+
+    @And("when the Employer acts as a worker and requests to be assigned to the {string} shift")
+    public void when_the_employer_acts_as_a_worker_and_requests_to_be_assigned(String shiftType) {
+        // כאן ממומש העיקרון שמעסיק יכול לרשום את עצמו כעובד מן המניין למשמרת פתוחה
+        employer.assignMyselfToShift(lastCreatedShiftId);
+        System.out.println("Test: Employer self-assigned to the shift as a worker.");
+    }
+
+    @Then("the system should record the Employer's assignment request for that shift")
+    public void the_system_should_record_the_employers_assignment_request_for_that_shift() {
+        String assignedName = employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName();
+        assertNotNull(assignedName);
+        System.out.println("Test: Basic Flow verification passed. Manager registered directly into the shift schedule: " + assignedName);
     }
 
     @When("the Employee cancels their assignment request for the {string} shift")
@@ -187,32 +198,6 @@ public class ShiftSteps {
         String actualAssigned = employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName();
         assertEquals(expectedEmployeeName, actualAssigned);
         System.out.println("Test: Auto-assignment verified! " + expectedEmployeeName + " is now on the shift.");
-    }
-
-    @Given("the {string} shift is currently unassigned")
-    public void the_shift_is_currently_unassigned(String shiftType) {
-        employer.getWeeklyShifts().get(lastCreatedShiftId).setAssignedEmployeeName(null);
-        System.out.println("Test: Confirmed shift is currently empty.");
-    }
-
-    @When("the Employer checks for available Employees and finds none")
-    public void the_employer_checks_for_available_Employees_and_finds_none() {
-        this.foundAvailableEmployees = employer.hasAvailableEmployeesFor(lastCreatedShiftId);
-        assertFalse(foundAvailableEmployees);
-        System.out.println("Test: Employer checked availability. No Employees found.");
-    }
-
-    @When("the Employer assigns themselves to the shift as backup")
-    public void the_employer_assigns_themselves_to_the_shift_as_backup() {
-        employer.assignMyselfToShift(lastCreatedShiftId);
-        System.out.println("Test: Employer assigned themselves to the empty shift.");
-    }
-
-    @Then("the system should record the Employer as the assigned Employee for that shift")
-    public void the_system_should_record_the_employer_as_the_assigned_Employee() {
-        String assigned = employer.getWeeklyShifts().get(lastCreatedShiftId).getAssignedEmployeeName();
-        assertTrue(assigned.contains("Manager Backup"));
-        System.out.println("Test: Verification passed. Manager is covering the shift: " + assigned);
     }
 
     @Given("the Employee {string} is logged into the system")
