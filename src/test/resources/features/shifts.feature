@@ -17,11 +17,13 @@ Feature: Smart Shift Management System
     When the Employer cancels the created "Morning" shift schedule before publishing
     Then the shifts should be completely removed from the draft schedule
 
-  Scenario: Assigning to shifts
-    Given the Employee is logged into the system
-    And the Employer has set the weekly shifts
+  Scenario: Assigning to shifts (Basic Flow for both Employee and Employer)
+    Given the Employer has set the weekly shifts
+    And the Employee is logged into the system
     When the Employee requests to be assigned to the "Morning" shift
     Then the system should record the Employee's assignment request
+    And when the Employer acts as a worker and requests to be assigned to the "Morning" shift
+    Then the system should record the Employer's assignment request for that shift
 
   Scenario: Alternate Flow - Employee cancels shift assignment request before publish
     Given the Employee is logged into the system
@@ -50,13 +52,6 @@ Feature: Smart Shift Management System
     And a Employee "Charlie Brown" has submitted a preference for the "Morning" shift
     When the Employer processes assignments based on submitted preferences
     Then "Charlie Brown" should be automatically assigned to the "Morning" shift
-
-  Scenario: Alternate Flow - Employer covers empty shift when no workers are available
-    Given the Employer has set the weekly shifts
-    And the "Morning" shift is currently unassigned
-    When the Employer checks for available Employees and finds none
-    And the Employer assigns themselves to the shift as backup
-    Then the system should record the Employer as the assigned Employee for that shift
 
   Scenario: Alternate Flow - Employer forces an assignment post-publish and triggers instant notification
     Given the shift schedule status is "Published"
